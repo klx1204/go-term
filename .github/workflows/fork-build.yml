@@ -119,3 +119,46 @@ jobs:
           name: falcon-macos
           path: dist/falcon-*-macos.dmg
           if-no-files-found: error
+
+  release:
+    name: Publish latest CI release
+    needs: [linux, windows, macos]
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    concurrency:
+      group: falcon-ci-release
+      cancel-in-progress: false
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          path: dist
+          merge-multiple: true
+
+      - name: Publish assets to the rolling prerelease
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          set -euo pipefail
+          ls -lh dist/
+          tag=ci-latest
+          version=$(basename "$(ls dist/falcon-*-linux-amd64.tar.gz)" | sed 's/^falcon-//; s/-linux-amd64\.tar\.gz$//')
+          title="Falcon CI build ${version}"
+          notes=$(printf 'Automated build of `main` at `%s`.\n\nAssets: Linux .deb/.rpm/.tar.gz (amd64, arm64), Windows .zip/.exe (amd64, arm64), macOS .dmg (arm64).\n' "$GITHUB_SHA")
+
+          if gh release view "$tag" >/dev/null 2>&1; then
+            for name in $(gh release view "$tag" --json assets --jq '.assets[].name'); do
+              gh release delete-asset "$tag" "$name" --yes
+            done
+          else
+            gh release create "$tag" --target "$GITHUB_SHA" --prerelease --title "$title" --notes "$notes"
+          fi
+
+          # Keep the rolling tag pointed at this commit, then refresh metadata
+          # and assets (old versioned filenames are removed above).
+          gh api --method PATCH "repos/${GITHUB_REPOSITORY}/git/refs/tags/${tag}" \
+            -f sha="${GITHUB_SHA}" -F force=true >/dev/null
+          gh release edit "$tag" --prerelease --title "$title" --notes "$notes"
+          gh release upload "$tag" dist/* --clobber
