@@ -5,6 +5,7 @@ import (
 	"log"
 	"os"
 	"path/filepath"
+	"runtime"
 	"strings"
 
 	"github.com/go-gui-org/go-gui/gui"
@@ -43,11 +44,16 @@ type app struct {
 // windowCfg builds the WindowCfg for the normal (non-replay) path.
 func (a *app) windowCfg() gui.WindowCfg {
 	return gui.WindowCfg{
-		Title:          appName,
-		Width:          windowWidth,
-		Height:         windowHeight,
-		IconPNG:        appIconPNG,
-		WMClass:        appName,
+		Title:   appName,
+		Width:   windowWidth,
+		Height:  windowHeight,
+		IconPNG: appIconPNG,
+		WMClass: appName,
+		// Always ask for an alpha-capable window on Linux: Transparent is
+		// fixed when the window is made, and the [general] background-opacity
+		// setting has to be able to change live. With opacity 1 the terminal
+		// still paints an opaque background, so this is invisible until asked.
+		Transparent:    runtime.GOOS == "linux",
 		OnCloseRequest: a.onCloseRequest,
 		OnInit:         a.onInit,
 		// Frame-pipeline timings feed the GOTERM_LATENCY report, which pairs

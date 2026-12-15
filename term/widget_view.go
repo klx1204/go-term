@@ -70,6 +70,11 @@ func (t *Term) columnView(w *gui.Window) gui.View {
 	t.grid.Mu.Lock()
 	bgColor := t.grid.defaultBG()
 	t.grid.Mu.Unlock()
+	// The default background is the pane container's Color (fillRun skips
+	// DefaultBG cells), so scaling its alpha is what makes the background
+	// translucent. Explicit cell backgrounds get the same alpha in fillRun,
+	// composited over this container.
+	bgColor = bgColor.WithOpacity(effectiveBackgroundOpacity(t.cfg.BackgroundOpacity))
 	canvas := gui.DrawCanvas(gui.DrawCanvasCfg{
 		ID:      t.canvasID,
 		Version: t.drawVersion.Load(),

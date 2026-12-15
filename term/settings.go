@@ -139,6 +139,25 @@ func (t *Term) SetMinimumContrast(ratio float64) {
 	t.queueCommand(func(w *gui.Window) { w.InvalidateLayout() })
 }
 
+// SetBackgroundOpacity changes the opacity of the terminal's default
+// background, mirroring Cfg.BackgroundOpacity: zero restores the default
+// (fully opaque), values in (0, 1] set the opacity, values above 1 clamp to
+// 1, and a non-finite value is ignored. The alpha reaches the screen only on
+// a transparent window; on an opaque one it is discarded and the background
+// stays opaque. Main-thread only.
+func (t *Term) SetBackgroundOpacity(opacity float32) {
+	if !realNumber(opacity) {
+		return
+	}
+	opacity = effectiveBackgroundOpacity(opacity)
+	if effectiveBackgroundOpacity(t.cfg.BackgroundOpacity) == opacity {
+		return
+	}
+	t.cfg.BackgroundOpacity = opacity
+	t.bumpVersion()
+	t.queueCommand(func(w *gui.Window) { w.InvalidateLayout() })
+}
+
 // SetScrollbarWidth changes the scrollbar thumb width in pixels. Mirrors
 // Cfg.ScrollbarWidth: zero restores the built-in default, negative hides the
 // scrollbar. A non-finite value is ignored. Main-thread only.

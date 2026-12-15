@@ -708,6 +708,28 @@ func TestFillRun_NonDefaultBG(t *testing.T) {
 	}
 }
 
+// TestFillRun_BackgroundOpacity covers explicit backgrounds following
+// Cfg.BackgroundOpacity while DefaultBG stays handled by the pane container.
+func TestFillRun_BackgroundOpacity(t *testing.T) {
+	tm, dc := newDrawTerm(4, 8, 10, 20)
+	tm.cfg.BackgroundOpacity = 0.5
+	tm.fillRun(dc, 0, 2, 5, gui.RGB(0, 255, 0), 0, false)
+	batches := dc.Batches()
+	if len(batches) != 1 {
+		t.Fatalf("expected 1 batch, got %d", len(batches))
+	}
+	if got, want := batches[0].Color, gui.RGB(0, 255, 0).WithOpacity(0.5); got != want {
+		t.Errorf("batch color = %+v, want %+v", got, want)
+	}
+
+	// DefaultBG is still skipped at every opacity; the container paints it.
+	before := len(dc.Batches())
+	tm.fillRun(dc, 1, 0, 3, tm.grid.Theme.DefaultBG, 0, false)
+	if len(dc.Batches()) != before {
+		t.Error("fillRun should still skip DefaultBG when opacity is below 1")
+	}
+}
+
 func TestEmitCell_Plain(t *testing.T) {
 	tm, dc := newDrawTerm(4, 8, 10, 20)
 	cell := cell{Ch: 'Z', Width: 1}

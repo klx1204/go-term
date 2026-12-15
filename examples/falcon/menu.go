@@ -211,6 +211,12 @@ const configStub = `# go-term configuration.
 # 1 is off, 3 fixes the worst colors, 4.5 is the WCAG floor for body text.
 # minimum-contrast = 1
 
+# Opacity of the terminal background, between 0 and 1. 1 is opaque; lower
+# values let the desktop show through (needs a compositing window manager).
+# Application-drawn cell backgrounds follow the same opacity, composited
+# over the default background.
+# background-opacity = 1
+
 # Paste with the middle mouse button. On by default for Linux only.
 # middle-click-paste = off
 

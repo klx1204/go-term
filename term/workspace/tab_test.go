@@ -66,6 +66,26 @@ func TestTermCfg_CarriesMinimumContrast(t *testing.T) {
 	}
 }
 
+// TestTermCfg_CarriesBackgroundOpacity is the same last-hop check for the
+// [general] background-opacity key: the config resolves into termOpts, and a
+// newly built pane only sees it through termCfg.
+func TestTermCfg_CarriesBackgroundOpacity(t *testing.T) {
+	tab := &tab{id: "tab-0"}
+	hooks := paneHooks{
+		onExit:  func(string) {},
+		onFocus: func(string) {},
+		onTitle: func(string, string) {},
+		onInput: func(string, []byte, term.InputKind) {},
+	}
+	cfg := Cfg{opts: termOpts{backgroundOpacity: 0.8}}
+	if got := tab.termCfg(&gui.Window{}, cfg, "tab-0-pane-0", "", hooks).BackgroundOpacity; got != 0.8 {
+		t.Errorf("termCfg().BackgroundOpacity = %v, want 0.8", got)
+	}
+	if got := tab.termCfg(&gui.Window{}, Cfg{}, "tab-0-pane-0", "", hooks).BackgroundOpacity; got != 0 {
+		t.Errorf("termCfg().BackgroundOpacity = %v with no config, want 0", got)
+	}
+}
+
 // The same chain for the two spawn-time knobs: Identity names the terminal
 // and the config file's [env] section rides on term.Cfg.Env. Both are fixed
 // at spawn, so termCfg is the only hop that matters.

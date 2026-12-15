@@ -399,6 +399,9 @@ func (ws *Workspace) applyTermSettings(prev Cfg) {
 			if prev.opts.minContrast != cur.opts.minContrast {
 				tm.SetMinimumContrast(cur.opts.minContrast)
 			}
+			if prev.opts.backgroundOpacity != cur.opts.backgroundOpacity {
+				tm.SetBackgroundOpacity(cur.opts.backgroundOpacity)
+			}
 			if prev.opts.middleClickPaste != cur.opts.middleClickPaste {
 				tm.SetMiddleClickPaste(cur.opts.middleClickPaste)
 			}

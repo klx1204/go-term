@@ -32,8 +32,8 @@ Whitespace around `=` is trimmed. Keys and values are capped at 128 bytes each.
 
 `Cmd+Shift+,` (`Ctrl+Alt+,` on Windows) re-reads the file and applies it to
 every open pane without restarting: font, theme, scrollback, bell, scrollbar,
-minimum contrast, middle-click paste, notify-after, cursor, every keybinding,
-and — for panes created from then on — `[env]`.
+minimum contrast, background opacity, middle-click paste, notify-after, cursor,
+every keybinding, and — for panes created from then on — `[env]`.
 
 `Cmd+,` opens this file in the OS-default editor, creating a commented stub
 first if it doesn't exist yet. That command (Settings) belongs to falcon, not to
@@ -86,6 +86,7 @@ put their ligatures in `calt`. The value accepts `on`, `off`, `true`, `false`,
 | `bell`               | enum     | `auto`                 | `auto`, `audible`, `visual`, `both`, `none`                                                                                     |
 | `scrollbar`          | number   | `4`                    | Scrollbar thumb width in px. Negative hides the scrollbar                                                                       |
 | `minimum-contrast`   | number   | `1` (off)              | WCAG contrast ratio, `1`–`21`, that text is forced to reach against its cell background                                         |
+| `background-opacity` | number   | `1`                    | Opacity of the default terminal background, in `(0, 1]`. Below `1` lets the desktop show through; needs a compositing window manager |
 | `middle-click-paste` | boolean  | on for Linux, else off | Paste with the middle mouse button — see [Selection and mouse](#selection-and-mouse)                                            |
 | `notify-after`       | duration | `0` (off)              | Notify when a command that ran this long finishes while you are looking elsewhere — see [Shell integration](#shell-integration) |
 | `cursor-style`       | enum     | `block`                | `block`, `underline`, `bar` — see [Cursor](#cursor)                                                                             |
@@ -99,6 +100,7 @@ scrollback         = 5000
 bell               = auto
 scrollbar          = 4
 minimum-contrast   = 1
+background-opacity = 1
 middle-click-paste = true
 cursor-style       = block
 cursor-blink       = off
@@ -106,6 +108,15 @@ cursor-lock        = false
 ```
 
 Booleans accept `true`/`false`, `yes`/`no`, `on`/`off`, and `1`/`0`.
+
+`background-opacity` scales the alpha of the terminal's default background. A
+window must have an alpha channel for it to reach the compositor; falcon's
+Linux window is created alpha-capable, so the setting changes live on reload,
+including turning translucency on and off. Translucent windows need a running
+compositing window manager (without one the window can render black). Colors
+an application draws as cell backgrounds (SGR backgrounds, reverse video,
+selection tint) get the same opacity, composited over the translucent default
+background, so their effective alpha is higher: `1 - (1 - o)^2` for opacity `o`.
 
 `theme` is matched by name against the themes the embedder registered; an
 unknown name is logged and the default is kept. Only names are accepted —

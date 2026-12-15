@@ -530,6 +530,13 @@ func (t *Term) fillRun(dc *gui.DrawContext, row, c0, c1 int, color gui.Color, yO
 	if color == t.grid.defaultBG() {
 		return // canvas already painted with default bg.
 	}
+	// Explicit backgrounds (SGR bg, reverse video, search matches, selection
+	// tint) follow the configured background opacity too. They composite over
+	// the translucent pane background, so their combined alpha is higher than
+	// the default background's; the single-layer alternative would need every
+	// cell background painted exactly once instead of relying on the pane
+	// container.
+	color = color.WithOpacity(effectiveBackgroundOpacity(t.cfg.BackgroundOpacity))
 	// Snapped like the text so a run's edges land on the same pixel columns
 	// as the glyphs drawn over it — an unsnapped fill leaves a half-lit seam
 	// between adjacent background colors.

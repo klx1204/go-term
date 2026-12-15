@@ -36,11 +36,16 @@ type workspaceConfig struct {
 	// can override TERM_PROGRAM (and anything else the embedder sets).
 	env map[string]string
 
-	fontSize    float32       // [font] size, points
-	scrollbar   float32       // [general] scrollbar, px (negative hides)
-	minContrast float64       // [general] minimum-contrast, WCAG ratio
-	scrollback  int           // [general] scrollback rows (negative disables)
-	bell        term.BellMode // [general] bell
+	fontSize    float32 // [font] size, points
+	scrollbar   float32 // [general] scrollbar, px (negative hides)
+	minContrast float64 // [general] minimum-contrast, WCAG ratio
+	scrollback  int     // [general] scrollback rows (negative disables)
+
+	// backgroundOpacity is [general] background-opacity, (0, 1]. Zero (and
+	// hasBackgroundOpacity false) leaves term's default, fully opaque.
+	backgroundOpacity float32
+
+	bell term.BellMode // [general] bell
 
 	// notifyAfter is [general] notify-after: how long a command must run
 	// before its completion is worth a desktop notification. Zero disables.
@@ -60,16 +65,17 @@ type workspaceConfig struct {
 	cursorBlink bool             // [general] cursor-blink
 	cursorLock  bool             // [general] cursor-lock
 
-	hasFontSize         bool
-	hasMinContrast      bool
-	hasScrollback       bool
-	hasScrollbar        bool
-	hasBell             bool
-	hasMiddleClickPaste bool
-	hasNotifyAfter      bool
-	hasCursorStyle      bool
-	hasCursorBlink      bool
-	hasCursorLock       bool
+	hasFontSize          bool
+	hasMinContrast       bool
+	hasScrollback        bool
+	hasScrollbar         bool
+	hasBackgroundOpacity bool
+	hasBell              bool
+	hasMiddleClickPaste  bool
+	hasNotifyAfter       bool
+	hasCursorStyle       bool
+	hasCursorBlink       bool
+	hasCursorLock        bool
 }
 
 const (
@@ -255,6 +261,18 @@ func (c *workspaceConfig) setGeneral(key, val string) error {
 			return fmt.Errorf("minimum-contrast %v: want a ratio in 1..21", n)
 		}
 		c.minContrast, c.hasMinContrast = n, true
+	case "background-opacity":
+		n, err := strconv.ParseFloat(val, 32)
+		if err != nil {
+			return fmt.Errorf("background-opacity %q: not a number", val)
+		}
+		// 1 is opaque and 0 is term's zero-value default, so the accepted
+		// range is (0, 1]. Non-finite values are rejected rather than
+		// clamped: NaN passes every range comparison.
+		if math.IsNaN(n) || math.IsInf(n, 0) || n <= 0 || n > 1 {
+			return fmt.Errorf("background-opacity %v: want a value in (0, 1]", n)
+		}
+		c.backgroundOpacity, c.hasBackgroundOpacity = float32(n), true
 	case "bell":
 		m, ok := parseBellMode(val)
 		if !ok {
@@ -545,8 +563,11 @@ type termOpts struct {
 	scrollback  int
 	scrollbar   float32
 	minContrast float64
-	bell        term.BellMode
-	notifyAfter time.Duration
+	// backgroundOpacity mirrors [general] background-opacity. Zero leaves
+	// term's default (fully opaque).
+	backgroundOpacity float32
+	bell              term.BellMode
+	notifyAfter       time.Duration
 
 	// env carries the [env] section as "KEY=value" entries (nil when the
 	// section is absent), applied to every pane's term.Cfg.Env. It is the
@@ -601,6 +622,9 @@ func applySettings(base Cfg, fc workspaceConfig, keys term.KeyMap) Cfg {
 	}
 	if fc.hasMinContrast {
 		out.opts.minContrast = fc.minContrast
+	}
+	if fc.hasBackgroundOpacity {
+		out.opts.backgroundOpacity = fc.backgroundOpacity
 	}
 	if fc.hasBell {
 		out.opts.bell = fc.bell

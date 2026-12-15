@@ -870,6 +870,45 @@ func TestSetGeneral_MinimumContrast(t *testing.T) {
 	}
 }
 
+// TestSetGeneral_BackgroundOpacity covers the [general] background-opacity
+// key. The accepted range is (0, 1]: 1 is opaque and 0 is term's zero-value
+// default, so 0 is rejected rather than silently ignored.
+func TestSetGeneral_BackgroundOpacity(t *testing.T) {
+	t.Parallel()
+
+	for _, tc := range []struct {
+		val  string
+		want float32
+	}{
+		{"0.9", 0.9},
+		{"1", 1},
+		{"0.25", 0.25},
+	} {
+		t.Run("accepts_"+tc.val, func(t *testing.T) {
+			var c workspaceConfig
+			if err := c.setGeneral("background-opacity", tc.val); err != nil {
+				t.Fatalf("setGeneral: %v", err)
+			}
+			if !c.hasBackgroundOpacity || c.backgroundOpacity != tc.want {
+				t.Errorf("backgroundOpacity = %v (has=%v), want %v",
+					c.backgroundOpacity, c.hasBackgroundOpacity, tc.want)
+			}
+		})
+	}
+
+	for _, val := range []string{"0", "-0.5", "1.1", "nan", "inf", "abc", ""} {
+		t.Run("rejects_"+val, func(t *testing.T) {
+			var c workspaceConfig
+			if err := c.setGeneral("background-opacity", val); err == nil {
+				t.Errorf("setGeneral(background-opacity, %q) accepted, want error", val)
+			}
+			if c.hasBackgroundOpacity {
+				t.Errorf("setGeneral(background-opacity, %q) set hasBackgroundOpacity", val)
+			}
+		})
+	}
+}
+
 // TestFindTheme_LegacyNames covers the upgrade path: the 17 hand-written
 // themes go-term used to ship were deleted in favour of the bundled corpus,
 // but their names persist in user config files and saved workspaces. Every

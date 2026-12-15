@@ -2,6 +2,7 @@ package term
 
 import (
 	"math"
+	"reflect"
 	"testing"
 	"time"
 
@@ -23,6 +24,80 @@ func newSettingsTerm(cfg Cfg) *Term {
 		t.fontSize = s.Size
 	}
 	return t
+}
+
+// viewBackgroundAlpha reads the pane container's background alpha back out of
+// columnView's View. go-gui keeps the ContainerCfg unexported and offers no
+// getter, so reflect reads the Color field's alpha channel.
+func viewBackgroundAlpha(t *testing.T, v gui.View) uint8 {
+	t.Helper()
+	rv := reflect.ValueOf(v)
+	if rv.Kind() == reflect.Pointer {
+		rv = rv.Elem()
+	}
+	f := rv.FieldByName("cfg").FieldByName("Color").FieldByName("A")
+	if !f.IsValid() {
+		t.Fatalf("View %T has no cfg.Color.A; go-gui layout changed", v)
+	}
+	return uint8(f.Uint())
+}
+
+// TestBackgroundOpacity covers Cfg.BackgroundOpacity's zero/range conventions
+// and that the alpha reaches the pane container the canvas paints over.
+func TestBackgroundOpacity(t *testing.T) {
+	tests := []struct {
+		name  string
+		cfg   float32
+		alpha uint8
+	}{
+		{"zero is the opaque default", 0, 255},
+		{"quarter", 0.25, 63},
+		{"half", 0.5, 127},
+		{"one is opaque", 1, 255},
+		{"above one clamps", 2, 255},
+	}
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			tm := newSettingsTerm(Cfg{BackgroundOpacity: tc.cfg})
+			tm.focused.Store(false)
+			if got := viewBackgroundAlpha(t, tm.columnView(nil)); got != tc.alpha {
+				t.Fatalf("container background alpha = %d, want %d", got, tc.alpha)
+			}
+		})
+	}
+}
+
+// TestSetBackgroundOpacity covers the live setter a config reload drives,
+// including the default that zero restores and non-finite rejection.
+func TestSetBackgroundOpacity(t *testing.T) {
+	tm := newSettingsTerm(Cfg{})
+	tm.focused.Store(false)
+	alpha := func() uint8 { return viewBackgroundAlpha(t, tm.columnView(nil)) }
+
+	tm.SetBackgroundOpacity(0.5)
+	if got := alpha(); got != 127 {
+		t.Fatalf("after SetBackgroundOpacity(0.5): alpha = %d, want 127", got)
+	}
+
+	// Non-finite values name no opacity and must leave the current value.
+	for _, bad := range []float32{float32(math.NaN()), float32(math.Inf(1)), float32(math.Inf(-1))} {
+		tm.SetBackgroundOpacity(bad)
+		if got := alpha(); got != 127 {
+			t.Fatalf("SetBackgroundOpacity(%v) changed alpha to %d, want 127", bad, got)
+		}
+	}
+
+	// Zero restores the default, matching Cfg's zero-value convention.
+	tm.SetBackgroundOpacity(0)
+	if got := alpha(); got != 255 {
+		t.Fatalf("after SetBackgroundOpacity(0): alpha = %d, want 255", got)
+	}
+
+	// Values above 1 clamp to opaque rather than erroring.
+	tm.SetBackgroundOpacity(5)
+	if got := alpha(); got != 255 {
+		t.Fatalf("after SetBackgroundOpacity(5): alpha = %d, want 255", got)
+	}
 }
 
 // TestSetTextStyle_ClearsZoomOverride is the reason SetTextStyle exists rather

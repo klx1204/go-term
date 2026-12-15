@@ -3,6 +3,7 @@ package main
 import (
 	"bytes"
 	"image/png"
+	"runtime"
 	"strings"
 	"testing"
 
@@ -53,6 +54,12 @@ func TestWindowCfgWiring(t *testing.T) {
 	}
 	if cfg.Title == "" {
 		t.Error("Title is empty")
+	}
+	// Linux must always ask for an alpha-capable window: Transparent is fixed
+	// at creation, and background-opacity has to be able to turn translucency
+	// on live without recreating the window.
+	if runtime.GOOS == "linux" && !cfg.Transparent {
+		t.Error("Transparent is false on Linux: background-opacity cannot take effect")
 	}
 	assertSharedWindowCfg(t, cfg)
 }

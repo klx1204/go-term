@@ -246,6 +246,27 @@ cursor-lock  = true
 	}
 }
 
+// background-opacity follows the same reload contract as every other
+// [general] key: the effective Cfg tracks the file and a removed key reverts
+// to term's opaque default (zero).
+func TestReloadConfig_BackgroundOpacity(t *testing.T) {
+	ws, path := newConfiguredWorkspace(t, "[general]\nbackground-opacity = 0.8\n")
+	if ws.cfg.opts.backgroundOpacity != 0.8 {
+		t.Fatalf("backgroundOpacity = %v, want 0.8", ws.cfg.opts.backgroundOpacity)
+	}
+	writeConfig(t, path, "[general]\nbackground-opacity = 0.5\n")
+	ws.reloadConfig()
+	if ws.cfg.opts.backgroundOpacity != 0.5 {
+		t.Errorf("after reload: backgroundOpacity = %v, want 0.5", ws.cfg.opts.backgroundOpacity)
+	}
+	// A removed key reverts to term's zero-value default (opaque).
+	writeConfig(t, path, "")
+	ws.reloadConfig()
+	if ws.cfg.opts.backgroundOpacity != 0 {
+		t.Errorf("after removing key: backgroundOpacity = %v, want 0", ws.cfg.opts.backgroundOpacity)
+	}
+}
+
 // disable-ligatures lands on the effective TextStyle, survives a no-op reload
 // as an equal style (so applyTermSettings skips SetTextStyle and keeps font
 // zoom), and a removed key reverts to the base.

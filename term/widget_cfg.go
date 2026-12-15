@@ -227,6 +227,18 @@ type Cfg struct {
 	// 4.5 is the WCAG floor for body text.
 	MinimumContrast float64
 
+	// BackgroundOpacity is the opacity of the terminal's default background,
+	// in the range (0, 1]. Zero (the default) means 1, a fully opaque
+	// background. Values below 1 make the default background translucent so
+	// the desktop shows through, which requires the window to have an alpha
+	// channel (gui.WindowCfg.Transparent; the embedder enables it).
+	// Application-drawn cell backgrounds (SGR backgrounds, reverse video,
+	// selection tint) follow the same opacity; they composite over the
+	// translucent default background, so their combined alpha is higher than
+	// the default background's. Values above 1 clamp to 1.
+	// Term.SetBackgroundOpacity changes it on a live terminal.
+	BackgroundOpacity float32
+
 	// CursorStyle is the shape the cursor starts in, and the one `reset`
 	// returns to. The zero value is a block; CursorStyleUnderline and
 	// CursorStyleBar select the other two.
@@ -381,6 +393,17 @@ func applyContrastConfig(g *grid, cfg Cfg) {
 // the reader goroutine starts, so no lock is needed.
 func applyCursorConfig(g *grid, cfg Cfg) {
 	g.setCursorDefaults(validCursorStyle(cfg.CursorStyle), cfg.CursorBlink, cfg.CursorLocked)
+}
+
+// effectiveBackgroundOpacity maps Cfg.BackgroundOpacity / SetBackgroundOpacity's
+// input onto the alpha multiplier used when painting the default background.
+// Zero (the zero value, "use the default") and non-finite values mean fully
+// opaque; values above 1 clamp to 1.
+func effectiveBackgroundOpacity(opacity float32) float32 {
+	if !realNumber(opacity) || opacity <= 0 || opacity > 1 {
+		return 1
+	}
+	return opacity
 }
 
 // validCursorStyle maps an out-of-range CursorStyle onto the block default.

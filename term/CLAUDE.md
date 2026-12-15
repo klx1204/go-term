@@ -412,7 +412,8 @@ focus comes back by a click (`claimFocusOnPress`) or `SetFocused`. Use
   `Action`/`KeyMap`/`SetKeyBindings`/`KeyBindings`/`ParseAction` (rebindable
   Term-level shortcuts), and the live setters a config reload needs —
   `SetTextStyle`, `SetScrollbackRows`, `SetBellMode`, `SetScrollbarWidth`,
-  `SetMiddleClickPaste`, `SetMinimumContrast`, `SetNotifyAfter`, plus
+  `SetMiddleClickPaste`, `SetMinimumContrast`, `SetNotifyAfter`,
+  `SetBackgroundOpacity`, plus
   `CursorStyle` (`CursorStyleBlock`/`Underline`/`Bar`) with
   `SetCursorStyle`/`SetCursorBlink`/`SetCursorLocked` — the cursor appearance a
   config file drives. Style and blink are _defaults_ (what `reset` restores),
