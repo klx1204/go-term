@@ -122,7 +122,7 @@ jobs:
 
   release:
     name: Publish latest CI release
-    needs: [linux, windows, macos]
+    needs: [linux, windows]
     if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     permissions:
@@ -146,7 +146,7 @@ jobs:
           tag=ci-latest
           version=$(basename "$(ls dist/falcon-*-linux-amd64.tar.gz)" | sed 's/^falcon-//; s/-linux-amd64\.tar\.gz$//')
           title="Falcon CI build ${version}"
-          notes=$(printf 'Automated build of `main` at `%s`.\n\nAssets: Linux .deb/.rpm/.tar.gz (amd64, arm64), Windows .zip/.exe (amd64, arm64), macOS .dmg (arm64).\n' "$GITHUB_SHA")
+          notes=$(printf 'Automated build of `main` at `%s`.\n\nAssets: Linux .deb/.rpm/.tar.gz (amd64, arm64), Windows .zip/.exe (amd64, arm64), macOS .dmg (arm64, added when the macOS job finishes).\n' "$GITHUB_SHA")
 
           if gh release view "$tag" >/dev/null 2>&1; then
             for name in $(gh release view "$tag" --json assets --jq '.assets[].name'); do
@@ -162,3 +162,27 @@ jobs:
             -f sha="${GITHUB_SHA}" -F force=true >/dev/null
           gh release edit "$tag" --prerelease --title "$title" --notes "$notes"
           gh release upload "$tag" dist/* --clobber
+
+  release-macos:
+    name: Add macOS asset to CI release
+    needs: [macos, release]
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    concurrency:
+      group: falcon-ci-release-macos
+      cancel-in-progress: false
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: falcon-macos
+          path: dist
+
+      - name: Upload macOS .dmg
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          set -euo pipefail
+          gh release upload ci-latest dist/*.dmg --clobber
