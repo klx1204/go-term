@@ -31,13 +31,29 @@ jobs:
           cache: true
           cache-dependency-path: go.sum
 
+      - name: Install rpmbuild
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y rpm
+
       - name: Package amd64 and arm64
-        run: make package-linux
+        run: make package-linux package-linux-deb-rpm
+
+      - name: Verify Linux packages
+        run: |
+          ls -lh dist/
+          test "$(ls dist/*.deb | wc -l)" -eq 2
+          test "$(ls dist/*.rpm | wc -l)" -eq 2
+          for f in dist/*.deb; do dpkg-deb -f "$f" Package Version Architecture; done
+          for f in dist/*.rpm; do rpm -qp --qf '%{NAME} %{VERSION}-%{RELEASE} %{ARCH}\n' "$f"; done
 
       - uses: actions/upload-artifact@v4
         with:
           name: falcon-linux
-          path: dist/falcon-*-linux-*.tar.gz
+          path: |
+            dist/falcon-*-linux-*.tar.gz
+            dist/*.deb
+            dist/*.rpm
           if-no-files-found: error
 
   windows:

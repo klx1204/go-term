@@ -1,7 +1,7 @@
 .PHONY: bench bench-verbose bench-save bench-regress test test-race vet lint \
 	lint-bin build clean app clean-app build-falcon cross-windows prepush \
 	build-linux build-windows build-macos \
-	package-linux package-windows package-macos release
+	package-linux package-linux-deb-rpm package-windows package-macos release
 
 # GNU Make on Windows uses sh.exe when it finds one on PATH and silently falls
 # back to cmd.exe when it does not. Every recipe here is POSIX (env-var
@@ -271,6 +271,12 @@ package-linux: build-linux $(BUILDAPP_BIN)
 	$(BUILDAPP_BIN) -platform linux -o $(DIST) -version '$(VERSION)' \
 	  -name $(APP_NAME) -id github.com.go-gui-org.go-term -icon $(APP_PNG) \
 	  $(BUILD)/pkg-linux-arm64/$(DEMO_BIN)
+
+# Linux .deb and .rpm packages for both architectures. Requires dpkg-deb and
+# rpmbuild (install the `rpm` package on Ubuntu/Debian hosts).
+package-linux-deb-rpm: build-linux
+	VERSION='$(VERSION)' BUILD='$(BUILD)' OUTDIR='$(DIST)' \
+	  ./scripts/package-linux-deb-rpm.sh
 
 # Replaces the old `zip falcon.exe`, which shipped an exe with no icon
 # resource at all despite falcon.ico sitting in the tree.
