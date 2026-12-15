@@ -12,6 +12,10 @@ repo=$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)
 version=${VERSION:-$(git -C "$repo" describe --tags --always --dirty)}
 build=${BUILD:-$repo/build}
 outdir=${OUTDIR:-$repo/dist}
+# rpmbuild runs %install from its own BUILD directory, so the paths baked
+# into the generated spec must be absolute.
+[[ $build = /* ]] || build="$repo/$build"
+[[ $outdir = /* ]] || outdir="$repo/$outdir"
 maintainer=${MAINTAINER:-"Linxiong <klx1204@users.noreply.github.com>"}
 
 # Split git-describe output into package versions. Debian wants a leading
