@@ -112,7 +112,6 @@ Release: ${rpm_rel}
 Summary: Terminal emulator built on go-term and go-gui
 License: MIT
 URL: https://github.com/go-gui-org/go-term
-BuildArch: ${rpm_arch}
 Requires: glibc >= 2.28
 Recommends: libEGL.so.1()(64bit)
 Recommends: libGL.so.1()(64bit)
