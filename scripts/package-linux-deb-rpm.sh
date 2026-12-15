@@ -9,7 +9,7 @@
 set -euo pipefail
 
 repo=$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)
-version=${VERSION:-$(git -C "$repo" describe --tags --always --dirty)}
+version=${VERSION:-$(git -C "$repo" describe --tags --match 'v*' --always --dirty)}
 build=${BUILD:-$repo/build}
 outdir=${OUTDIR:-$repo/dist}
 # rpmbuild runs %install from its own BUILD directory, so the paths baked

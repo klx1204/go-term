@@ -32,7 +32,9 @@ APP_NAME     := Falcon
 # time. --always keeps a shallow or tag-less checkout building (falls back to a
 # bare hash); --dirty marks uncommitted trees so a local build can't be
 # mistaken for the release it was cut from.
-VERSION      := $(shell git describe --tags --always --dirty 2>/dev/null)
+# Match only v* release tags; the rolling ci-latest tag must not become the
+# version base.
+VERSION      := $(shell git describe --tags --match 'v*' --always --dirty 2>/dev/null)
 # Soft heap limit baked into the binary (bytes), applied at startup by
 # main.go via debug.SetMemoryLimit. The limit value is the post-burst RSS
 # governor: the runtime returns freed memory toward the live set instead of
