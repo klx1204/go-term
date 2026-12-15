@@ -73,10 +73,28 @@ jobs:
       - name: Package amd64 and arm64
         run: make package-windows
 
+      # buildapp injects the icon into the exe while writing the zip; pull the
+      # packaged exe back out so it can also be downloaded on its own.
+      - name: Extract standalone executables
+        run: |
+          for arch in amd64 arm64; do
+            zip=$(ls dist/falcon-*-windows-${arch}.zip)
+            unzip -p "$zip" falcon.exe > "${zip%.zip}.exe"
+          done
+
+      - name: Verify Windows packages
+        run: |
+          ls -lh dist/
+          test "$(ls dist/*.zip | wc -l)" -eq 2
+          test "$(ls dist/*.exe | wc -l)" -eq 2
+          file dist/*.exe
+
       - uses: actions/upload-artifact@v4
         with:
           name: falcon-windows
-          path: dist/falcon-*-windows-*.zip
+          path: |
+            dist/falcon-*-windows-*.zip
+            dist/falcon-*-windows-*.exe
           if-no-files-found: error
 
   macos:
