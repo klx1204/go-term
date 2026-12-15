@@ -1,0 +1,57 @@
+name: Sync upstream
+
+# Keeps this fork's main branch in step with go-gui-org/go-term. The merge
+# preserves local fork commits (feature work and CI); pushes made by this
+# workflow use GITHUB_TOKEN, so the upstream test/build
+# workflows are dispatched explicitly below (workflow_dispatch is the one
+# event GITHUB_TOKEN may raise).
+
+on:
+  schedule:
+    - cron: "17 4 * * *" # daily, 04:17 UTC
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  actions: write
+
+concurrency:
+  group: sync-upstream
+  cancel-in-progress: false
+
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+          fetch-depth: 0
+          token: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Merge upstream main
+        id: merge
+        run: |
+          set -euo pipefail
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          before=$(git rev-parse HEAD)
+          git remote add upstream https://github.com/go-gui-org/go-term.git
+          git fetch --no-tags upstream main
+          git merge --no-edit upstream/main
+          after=$(git rev-parse HEAD)
+          if [ "$before" != "$after" ]; then
+            git push origin HEAD:main
+            echo "updated=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "updated=false" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Trigger CI and build
+        if: steps.merge.outputs.updated == 'true'
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          gh workflow run ci.yml --ref main
+          gh workflow run fork-build.yml --ref main

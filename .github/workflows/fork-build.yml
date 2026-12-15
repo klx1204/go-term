@@ -1,0 +1,87 @@
+name: Build
+
+# Fork packaging workflow: produces downloadable release archives on
+# GitHub's runners. Linux and Windows are cross-compiled on ubuntu-latest
+# (both amd64 and arm64); macOS is built natively on macos-latest.
+#
+# macOS is arm64 only. go-gui v0.101.0 dropped Intel Macs: darwin/amd64 has
+# no backend and stops at link, matching the upstream release workflow.
+
+on:
+  push:
+    branches: [main]
+    tags: ["v*"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  linux:
+    name: Linux (amd64 + arm64)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - uses: actions/setup-go@v5
+        with:
+          go-version: "1.26"
+          cache: true
+          cache-dependency-path: go.sum
+
+      - name: Package amd64 and arm64
+        run: make package-linux
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: falcon-linux
+          path: dist/falcon-*-linux-*.tar.gz
+          if-no-files-found: error
+
+  windows:
+    name: Windows (amd64 + arm64)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - uses: actions/setup-go@v5
+        with:
+          go-version: "1.26"
+          cache: true
+          cache-dependency-path: go.sum
+
+      - name: Package amd64 and arm64
+        run: make package-windows
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: falcon-windows
+          path: dist/falcon-*-windows-*.zip
+          if-no-files-found: error
+
+  macos:
+    name: macOS (arm64)
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - uses: actions/setup-go@v5
+        with:
+          go-version: "1.26"
+          cache: true
+          cache-dependency-path: go.sum
+
+      - name: Package arm64 .dmg
+        run: make package-macos
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: falcon-macos
+          path: dist/falcon-*-macos.dmg
+          if-no-files-found: error
