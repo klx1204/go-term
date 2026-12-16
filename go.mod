@@ -24,3 +24,7 @@ require (
 	github.com/yuin/goldmark-emoji v1.0.6 // indirect
 	golang.org/x/image v0.48.0 // indirect
 )
+
+// Pin go-gui to the fork commit with the IBus timeout recovery fix
+// (fix/ibus-timeout) until it lands in a go-gui release.
+replace github.com/go-gui-org/go-gui => github.com/klx1204/go-gui v0.101.1-0.20261215094554-6cf58c9c52c0
