@@ -145,6 +145,11 @@ func (t *tab) termCfg(w *gui.Window, cfg Cfg, panelID, dir string, hooks paneHoo
 		CursorLocked:      cfg.opts.cursorLocked,
 
 		MiddleClickPaste: cfg.opts.middleClickPaste,
+		// Full-screen TUIs copy through OSC 52 when they cannot reach the
+		// clipboard directly (opencode's select-to-copy, tmux, neovim).
+		// term.Cfg leaves it off for embedders; falcon is the user's terminal,
+		// so let its children set the clipboard like every other terminal.
+		AllowOSC52Write: true,
 		// Already on the main thread: Term hops the reader goroutine through
 		// its own QueueCommand before calling this (term/widget_notify.go).
 		// A second hop here would only cost a closure per title and delay the
