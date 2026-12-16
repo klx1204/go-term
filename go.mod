@@ -25,6 +25,6 @@ require (
 	golang.org/x/image v0.48.0 // indirect
 )
 
-// Pin go-gui to the fork commit with the IBus timeout recovery fix
-// (fix/ibus-timeout) until it lands in a go-gui release.
-replace github.com/go-gui-org/go-gui => github.com/klx1204/go-gui v0.101.1-0.20261215094554-6cf58c9c52c0
+// Pin go-gui to the fork commits with the IBus timeout recovery and X11
+// transparent-window CPU fallback fixes until they land in a go-gui release.
+replace github.com/go-gui-org/go-gui => github.com/klx1204/go-gui v0.101.1-0.20261216075022-114a207c7667
